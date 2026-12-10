@@ -1,6 +1,34 @@
-# Skills Refactoring Guru
+# Plugins pour Codex et GitHub Copilot
 
-Ce dépôt distribue trois skills indépendants pour analyser et améliorer du code avec les concepts de [Refactoring Guru](https://refactoring.guru/). Le plugin `refactoring-guru` installe les trois ensemble. Les guides sont indépendants du site Refactoring Guru et ne représentent pas une publication officielle de celui-ci.
+Le plugin `capture` porte les huit scénarios de Capture 0.2.6 vers GitHub Copilot. Le plugin `refactoring-guru`, disponible dans Codex et Copilot, regroupe trois skills indépendants pour analyser et améliorer du code. Ses guides sont indépendants du site [Refactoring Guru](https://refactoring.guru/).
+
+## Utiliser Capture dans GitHub Copilot
+
+Depuis la racine de ce dépôt, installez le plugin complet dans Copilot CLI et ouvrez un nouveau chat.
+
+```sh
+copilot plugin marketplace add "$PWD"
+copilot plugin install capture@jlopresti-skills
+```
+
+Pour essayer cette copie le temps d’un chat, lancez `copilot --plugin-dir ./plugins/capture`. Dans VS Code, ouvrez **Chat: Install Plugin from Source**, sélectionnez le dossier local `plugins/capture` et ouvrez un chat Copilot. [Installation dans Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-finding-installing) · [Installation dans VS Code](https://code.visualstudio.com/docs/agent-customization/agent-plugins#_install-a-plugin-from-source)
+
+| Demande à Copilot | Skill |
+| --- | --- |
+| « Prépare un plan en trois étapes pour montrer le nouveau filtre. » | [plan-demo](plugins/capture/skills/plan-demo/SKILL.md) |
+| « Montre le filtre avant et après, et masque l’adresse e-mail. » | [capture-screenshot](plugins/capture/skills/capture-screenshot/SKILL.md) |
+| « Enregistre la sélection du filtre et montre le résultat. » | [capture-demo-video](plugins/capture/skills/capture-demo-video/SKILL.md) |
+| « Monte cette vidéo avec une légende et un zoom sur le résultat. » | [create-demo-video](plugins/capture/skills/create-demo-video/SKILL.md) |
+| « Ajoute la démo à cette PR GitHub » ou « Prépare le texte de la MR GitLab avec les deux vidéos ». | [share-demo-video](plugins/capture/skills/share-demo-video/SKILL.md) |
+| « Je viens d’ouvrir cette PR. » Copilot examine le changement visible et applique votre préférence. | [offer-pr-demo](plugins/capture/skills/offer-pr-demo/SKILL.md) |
+| « Pour mes prochaines PR, demande-moi avant d’enregistrer une vidéo. » | [check-auto-capture](plugins/capture/skills/check-auto-capture/SKILL.md) |
+| « Prépare Cirro sur cette machine. » | [cirro-setup](plugins/capture/skills/cirro-setup/SKILL.md) |
+
+Le portage conserve les préférences dans le profil Copilot. Par défaut, il propose la capture dans le chat. Le mode « toujours » prépare une vidéo locale pour les PR qui s’y prêtent. Vous choisissez ensuite si elle doit être publiée.
+
+Python 3.10 ou ultérieur permet de gérer les préférences et de préparer Cirro. Le premier téléchargement de Cirro nécessite Internet. Une copie locale de la version prévue, y compris celle de Capture 0.2.6, convient aussi. Pour capturer une fenêtre, exécutez Copilot sur la machine qui affiche l’application et accordez l’autorisation d’enregistrer l’écran. Dans un conteneur ou une session distante, Copilot peut utiliser le navigateur accessible à cette session ou monter une vidéo existante.
+
+## Skills Refactoring Guru
 
 | Skill | Usage |
 | --- | --- |
@@ -8,7 +36,7 @@ Ce dépôt distribue trois skills indépendants pour analyser et améliorer du c
 | [refactoring-guru-refactoring](plugins/refactoring-guru/skills/refactoring-guru-refactoring/SKILL.md) | Planifier ou appliquer une transformation en préservant le comportement observable. |
 | [refactoring-guru-design-patterns](plugins/refactoring-guru/skills/refactoring-guru-design-patterns/SKILL.md) | Comparer les patterns adaptés à un problème et leur coût face à une solution plus simple. |
 
-## Installer depuis le dépôt GitHub
+## Installer Refactoring Guru depuis le dépôt GitHub
 
 Les commandes suivantes utilisent la branche par défaut du dépôt. Enregistrez le marketplace puis installez le plugin. Le contenu de cette branche doit inclure les catalogues et le plugin. Le dépôt est privé : votre compte ou votre client Git doit avoir accès à `jlopresti/skills`. Le marketplace du dépôt permet une distribution privée; il ne constitue pas une inscription dans un catalogue public de plugins.
 
@@ -38,7 +66,7 @@ copilot plugin install refactoring-guru@jlopresti-skills
 
 Dans Visual Studio Code, la documentation d'Agent Plugins indique que `chat.plugins.marketplaces` accepte les dépôts GitHub et que le panneau **Agent Plugins** permet leur installation. Activez `chat.plugins.enabled` si nécessaire. Ajoutez `jlopresti/skills` à la liste existante de `chat.plugins.marketplaces` dans les paramètres, sans supprimer les autres entrées, puis installez `refactoring-guru` depuis **Agent Plugins**. Cette procédure suit la documentation de VS Code; l'interface n'a pas été testée pour ce dépôt. L'accès au dépôt privé reste nécessaire.
 
-## Utiliser les skills
+## Utiliser les skills Refactoring Guru
 
 Formulez la demande dans votre langue habituelle. Par exemple :
 

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "capture",
+  "version": "0.1.0",
+  "description": "Plan, record, edit and share product demos and screenshots. Choose when Copilot offers evidence for a pull request.",
+  "author": {
+    "name": "Julien"
+  },
+  "repository": "https://github.com/jlopresti/skills"
+}
