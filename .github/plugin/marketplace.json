@@ -7,6 +7,10 @@
     {
       "name": "refactoring-guru",
       "source": "./plugins/refactoring-guru"
+    },
+    {
+      "name": "capture",
+      "source": "./plugins/capture"
     }
   ]
 }

@@ -8,6 +8,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 LINK = re.compile(r"\]\(([^)\s]+)(?:\s+[^)]*)?\)")
+FENCED_CODE = re.compile(r"^```[^\n]*\n.*?^```[ \t]*$", re.MULTILINE | re.DOTALL)
 NAME = re.compile(r"^name:\s*([^\s]+)\s*$", re.MULTILINE)
 
 
@@ -62,23 +63,26 @@ def catalog_routes(path, host):
 def skill_name(path):
     content = path.read_text(encoding="utf-8")
     require(content.startswith("---\n"), f"{path.relative_to(ROOT)}: missing frontmatter")
-    frontmatter = content.split("\n---\n", 1)[0]
+    frontmatter, separator, _ = content.partition("\n---\n")
+    require(separator and re.search(r"^description:[ \t]+\S", frontmatter, re.MULTILINE),
+            f"{path.relative_to(ROOT)}: missing skill description or closing frontmatter")
     match = NAME.search(frontmatter)
     require(match is not None, f"{path.relative_to(ROOT)}: missing skill name")
     return match.group(1)
 
 
-def check_links(skill):
+def check_links(skill, link_root):
     checked = 0
     for document in skill.rglob("*.md"):
-        for target in LINK.findall(document.read_text(encoding="utf-8")):
+        prose = FENCED_CODE.sub("", document.read_text(encoding="utf-8"))
+        for target in LINK.findall(prose):
             if target.startswith(("#", "//")) or re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I):
                 continue
             local = unquote(target.split("#", 1)[0].split("?", 1)[0])
             require(local and not local.startswith("/"),
                     f"{document.relative_to(ROOT)}: invalid local link {target}")
             resolved = (document.parent / local).resolve()
-            require(resolved.is_relative_to(skill) and resolved.exists(),
+            require(resolved.is_relative_to(link_root) and resolved.exists(),
                     f"{document.relative_to(ROOT)}: broken or escaping link {target}")
             checked += 1
     return checked
@@ -88,24 +92,27 @@ def validate():
     codex_name, codex_routes = catalog_routes(ROOT / ".agents/plugins/marketplace.json", "Codex")
     copilot_name, copilot_routes = catalog_routes(ROOT / ".github/plugin/marketplace.json", "Copilot")
     require(codex_name == copilot_name, "Marketplace names differ")
-    require(codex_routes == copilot_routes, "Codex and Copilot plugin routes differ")
+    expected_codex_routes = {(name, path) for name, path in copilot_routes
+                             if (path / ".codex-plugin/plugin.json").is_file()}
+    require(codex_routes == expected_codex_routes, "Codex catalog and plugin overlays differ")
     skill_files = set()
     names = set()
     link_count = 0
-    for name, package in sorted(codex_routes):
+    for name, package in sorted(copilot_routes):
         manifest = load_json(package / "plugin.json")
         require(manifest.get("$schema") == SCHEMA and manifest.get("name") == name,
                 f"{package.relative_to(ROOT)}: invalid portable schema or name")
         require(isinstance(manifest.get("version"), str) and manifest["version"]
                 and isinstance(manifest.get("description"), str) and manifest["description"],
                 f"{package.relative_to(ROOT)}: missing version or description")
-        overlay = load_json(package / ".codex-plugin/plugin.json")
-        for field in ("name", "version", "description"):
-            require(overlay.get(field) == manifest[field],
-                    f"{package.relative_to(ROOT)}: Codex {field} differs from plugin.json")
-        interface = manifest.get("extensions", {}).get("com.openai", {}).get("interface")
-        require(isinstance(interface, dict) and overlay.get("interface") == interface,
-                f"{package.relative_to(ROOT)}: Codex interface differs from plugin.json")
+        if (name, package) in codex_routes:
+            overlay = load_json(package / ".codex-plugin/plugin.json")
+            for field in ("name", "version", "description"):
+                require(overlay.get(field) == manifest[field],
+                        f"{package.relative_to(ROOT)}: Codex {field} differs from plugin.json")
+            interface = manifest.get("extensions", {}).get("com.openai", {}).get("interface")
+            require(isinstance(interface, dict) and overlay.get("interface") == interface,
+                    f"{package.relative_to(ROOT)}: Codex interface differs from plugin.json")
         skills = package / "skills"
         require(skills.is_dir(), f"{package.relative_to(ROOT)}: missing skills directory")
         for skill in sorted(skills.iterdir()):
@@ -117,12 +124,13 @@ def validate():
                     f"{file.relative_to(ROOT)}: directory and unique frontmatter name must agree")
             names.add(declared)
             skill_files.add(file.resolve())
-            link_count += check_links(skill)
+            link_root = skill if name == "refactoring-guru" else package
+            link_count += check_links(skill, link_root)
     require(skill_files, "No packaged skills found")
     all_skills = {path.resolve() for path in ROOT.rglob("SKILL.md")}
     require(all_skills == skill_files,
             "SKILL.md files exist outside registered immediate plugin skill directories")
-    print(f"Validated {len(codex_routes)} plugin, {len(skill_files)} skills, and {link_count} local links.")
+    print(f"Validated {len(copilot_routes)} plugins, {len(skill_files)} skills, and {link_count} local links.")
 
 
 if __name__ == "__main__":

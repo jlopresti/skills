@@ -14,3 +14,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: python3 scripts/validate-marketplace.py
+      - name: Test overlapping Chromium recordings
+        run: |
+          npm install --prefix "$RUNNER_TEMP/capture-test" --no-audit --no-fund playwright@1.65.2
+          export NODE_PATH="$RUNNER_TEMP/capture-test/node_modules"
+          export CAPTURE_TEST_CHROMIUM="$(command -v google-chrome)"
+          node --test scripts/test-capture-recording.cjs
